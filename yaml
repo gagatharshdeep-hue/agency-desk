@@ -1,0 +1,32 @@
+name: Daily Agency Queue
+on:
+  schedule:
+    - cron: "30 0 * * *" # 06:00 AM IST (00:30 UTC)
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate draft queue note
+        run: |
+          mkdir -p queue
+          DATE=$(date -u +%F)
+          cat <<EOF > queue/${DATE}.md
+          # Daily Queue (${DATE})
+          - Aarav: Check Fiverr, Facebook Groups & LinkedIn for real public leads (no fake leads).
+          - Kabir: Prep proposal templates for approved scope.
+          - Rohan: Draft 1 SEO blog outline + 1 product listing variant.
+          - Ananya: Verify no fabricated specs or PII.
+          - Kavya & Tara: INR -> UPI QR; International -> PayPal (after review).
+          - Arjun: Pending manual approval before CRM/Sheet lock.
+          EOF
+      - name: Commit queue draft
+        run: |
+          git config user.name "agency-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add queue/
+          git commit -m "chore: daily agency draft queue" || exit 0
+          git push
