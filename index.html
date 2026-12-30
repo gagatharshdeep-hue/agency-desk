@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Priya & AI Agency Desk</title>
+  <style>
+    :root { --bg:#0b1020; --panel:#121a30; --card:#192442; --text:#eef2ff; --muted:#9fb0d6; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); display:flex; flex-direction:column; min-height:100dvh; }
+    header { padding:12px 14px; background:var(--panel); border-bottom:1px solid #243259; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    header h1 { font-size:15px; margin:0; }
+    header span { font-size:11px; color:var(--muted); }
+    .agents { display:flex; gap:6px; overflow-x:auto; padding:10px 12px; background:var(--panel); border-bottom:1px solid #243259; }
+    .agents button { flex:0 0 auto; border:1px solid #2c3d6b; background:var(--card); color:var(--text); padding:6px 10px; border-radius:999px; font-size:12px; cursor:pointer; }
+    .agents button.active { background:var(--accent); color:#061224; font-weight:700; border-color:var(--accent); }
+    main { flex:1; padding:12px; display:flex; flex-direction:column; gap:10px; max-width:820px; width:100%; margin:0 auto; }
+    .guard { background:#17203a; border-left:3px solid var(--warn); padding:8px 10px; font-size:12px; color:#dbeafe; border-radius:6px; }
+    .chat { flex:1; display:flex; flex-direction:column; gap:8px; overflow-y:auto; padding-bottom:6px; }
+    .msg { background:var(--card); padding:10px 12px; border-radius:12px; font-size:13px; line-height:1.45; white-space:pre-wrap; }
+    .msg.user { background:#1d3557; align-self:flex-end; max-width:90%; }
+    .meta { font-size:11px; color:var(--muted); margin-bottom:4px; }
+    .gate { display:flex; gap:8px; flex-wrap:wrap; }
+    .gate button { padding:7px 12px; border-radius:8px; border:0; font-size:12px; font-weight:600; cursor:pointer; }
+    .approve { background:var(--ok); color:#052e16; }
+    .hold { background:var(--warn); color:#291800; }
+    .copy { background:#334155; color:#f8fafc; }
+    form { display:flex; gap:8px; padding:10px 12px; background:var(--panel); border-top:1px solid #243259; }
+    input { flex:1; padding:10px 12px; border-radius:10px; border:1px solid #2c3d6b; background:var(--bg); color:var(--text); font-size:14px; }
+    form button { padding:10px 14px; border-radius:10px; border:0; background:var(--accent); color:#061224; font-weight:700; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Priya — AI Agency Desk</h1>
+      <span>PayPal Review: 2–3 days • Free-First Mode</span>
+    </div>
+    <span id="stage">Step 1C / Test</span>
+  </header>
+
+  <div class="agents" id="agents"></div>
+
+  <main>
+    <div class="guard">Guardrail: No passwords, OTPs, or PII. External outreach, pricing, final delivery, and account changes require your Approval Gate.</div>
+    <div class="chat" id="chat"></div>
+    <div class="gate">
+      <button class="approve" id="btnApprove">APPROVE Gate</button>
+      <button class="hold" id="btnHold">HOLD / Revise</button>
+      <button class="copy" id="btnCopy">Copy Sheet/CRM Block</button>
+    </div>
+  </main>
+
+  <form id="form">
+    <input id="input" placeholder="Priya ya selected agent ko brief bhejein..." autocomplete="off" />
+    <button type="submit">Send</button>
+  </form>
+
+  <script>
+    const AGENTS = [
+      ["Priya","Manager"],["Aarav","Leads"],["Meera","Analyzer"],["Kabir","Proposals"],
+      ["Rohan","Worker"],["Ananya","QA"],["Kavya","Delivery"],["Arjun","CRM/Sheet"],
+      ["Dev","Ops"],["Tara","Payments"]
+    ];
+    let active = "Priya";
+    let lastCrmBlock = "Leads | Free-First | Status: Pending Review | Owner: Priya";
+
+    const agentsEl = document.getElementById("agents");
+    const chatEl = document.getElementById("chat");
+    const inputEl = document.getElementById("input");
+
+    function renderAgents() {
+      agentsEl.innerHTML = "";
+      AGENTS.forEach(([name, role]) => {
+        const b = document.createElement("button");
+        b.textContent = `${name} (${role})`;
+        b.className = name === active ? "active" : "";
+        b.onclick = () => { active = name; renderAgents(); addMsg("System", `Active agent switched to ${name} — ${role}.`); };
+        agentsEl.appendChild(b);
+      });
+    }
+
+    function addMsg(sender, text, isUser=false) {
+      const d = document.createElement("div");
+      d.className = "msg" + (isUser ? " user" : "");
+      d.innerHTML = `<div class="meta">${sender}</div>${text.replace(/</g,"&lt;")}`;
+      chatEl.appendChild(d);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function buildReply(agent, text) {
+      const paymentHint = agent === "Tara"
+        ? "INR: Attach UPI_QR_INR.jpg | International: Attach PayPal link/screenshot (once review finishes)."
+        : "Routing via Dev (free-first) + Ananya QA check.";
+      lastCrmBlock = `Agent: ${agent} | Brief: ${text.slice(0,60)} | Gate: Pending Approval`;
+      return `[${agent} Draft]\nTask received: "${text}"\n• ${paymentHint}\n• Approval Gate: Reply APPROVE to lock or HOLD to revise.`;
+    }
+
+    document.getElementById("form").onsubmit = (e) => {
+      e.preventDefault();
+      const t = inputEl.value.trim();
+      if (!t) return;
+      addMsg("You", t, true);
+      addMsg(active, buildReply(active, t));
+      inputEl.value = "";
+    };
+
+    document.getElementById("btnApprove").onclick = () => addMsg("Priya", "APPROVED. Moved to next stage (Sheet/CRM block ready to copy).");
+    document.getElementById("btnHold").onclick = () => addMsg("Priya", "ON HOLD. Tell me what to revise before proceeding.");
+    document.getElementById("btnCopy").onclick = async () => {
+      try { await navigator.clipboard.writeText(lastCrmBlock); addMsg("Arjun", "Copied:\n" + lastCrmBlock); }
+      catch { addMsg("Arjun", "Copy manually:\n" + lastCrmBlock); }
+    };
+
+    renderAgents();
+    addMsg("Priya", "Namaste! Aapki 10-member desk ready hai. Upar se koi bhi agent chunein ya neeche brief likhein.");
+  </script>
+</body>
+</html>
